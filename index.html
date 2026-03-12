@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Outil – Questionnaire (inspiré Thomas–Kilmann)</title>
+<style>
+ body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+ h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+ .box { max-width: 960px; }
+ .q { border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+ .q h3 { margin: 0 0 8px; font-size: 1rem; }
+ .opt label { display: inline-block; margin-right: 14px; }
+ .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+ .scores { display: grid; grid-template-columns: 200px 120px; gap: 6px 12px; margin-top: 16px; }
+ .tag { background:#eef4ff; padding: 2px 6px; border-radius: 4px; font-size: 12px; color:#274b8a; }
+ .btn { background:#274b8a; color:#fff; border:none; padding:10px 14px; border-radius:8px; cursor:pointer; margin-right:8px; }
+ .btn.secondary { background:#666; }
+ .result { background:#f8f9fb; border:1px solid #e5e7eb; border-radius:8px; padding:12px; margin-top:16px; }
+ .bar { height: 10px; background:#e5e7eb; border-radius:6px; overflow:hidden; }
+ .bar > span { display:block; height:100%; background:#4472C4; }
+ footer { color:#6b7280; font-size:12px; margin-top:24px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Questionnaire – styles de gestion des conflits (inspiré Thomas‑Kilmann)</h1>
+  <p>Sélectionnez <strong>A</strong> ou <strong>B</strong> pour chaque situation (30 au total). Les scores se calculent automatiquement.
+     Aucune bonne ou mauvaise réponse.</p>
+  <div>
+    <label>Nom / identifiant : <input type="text" id="nom" placeholder="Prénom Nom" style="padding:6px;border:1px solid #ccc;border-radius:6px"></label>
+  </div>
+  <div id="questions"></div>
+  <button class="btn" onclick="calculer()">Calculer les scores</button>
+  <button class="btn secondary" onclick="exportCSV()">Exporter en CSV</button>
+
+  <div id="resultats" class="result" style="display:none"></div>
+  <footer>Grille de calcul basée sur le document fourni par l’enseignant/e. À utiliser à des fins pédagogiques.</footer>
+</div>
+<script>
+const questions = ['Défendre fermement mon point de vue / Chercher un compromis', 'Éviter la discussion pour garder la paix / Exprimer mon désaccord', 'Travailler ensemble pour trouver la meilleure solution / Céder pour maintenir la relation', 'Imposer ma solution si je suis sûr d’avoir raison / Trouver une solution intermédiaire', 'Reporter la décision pour éviter le conflit / Discuter ouvertement des différences', 'Défendre mes intérêts coûte que coûte / Coopérer pour satisfaire les deux parties', 'Faire des concessions mutuelles / Éviter la confrontation', 'Céder pour préserver la relation / Argumenter pour faire valoir mon point', 'Chercher une solution gagnant-gagnant / Imposer mon choix', 'Minimiser le conflit en restant neutre / Trouver un compromis', 'Défendre mon idée avec vigueur / Travailler ensemble pour une solution optimale', 'Éviter la discussion / Céder pour éviter l’escalade', 'Coopérer pleinement / Imposer mon point de vue', 'Faire des concessions / Reporter la décision', 'Argumenter pour convaincre / Chercher un terrain d’entente', 'Préserver la relation en cédant / Défendre mes intérêts', 'Éviter le conflit / Collaborer pour une solution', 'Imposer ma solution / Faire des concessions', 'Coopérer pour satisfaire les deux / Reporter la discussion', 'Défendre mon point de vue / Céder pour éviter le conflit', 'Chercher un compromis / Éviter la confrontation', 'Travailler ensemble / Imposer mon choix', 'Reporter la décision / Faire des concessions', 'Défendre mes intérêts / Coopérer', 'Éviter la discussion / Chercher un compromis', 'Imposer mon point de vue / Préserver la relation', 'Collaborer pour une solution optimale / Reporter la décision', 'Faire des concessions / Défendre mon idée', 'Éviter le conflit / Coopérer', 'Imposer ma solution / Chercher un compromis'];
+const competA = new Set([1,4,6,8,9,11,13,15,18,20,22,26,30]);
+const collabB = new Set([3,5,6,9,11,13,17,19,22,24,27,29]);
+const compromA = new Set([2,7,10,14,16,21,23,25,28]);
+const eviterA = new Set([2,5,7,12,14,17,19,23,25,28]);
+const accomB = new Set([3,8,12,16,18,20,24,26,27,29]);
+
+function build() {
+  const wrap = document.getElementById('questions');
+  questions.forEach((txt, idx) => {
+    const n = idx+1;
+    const div = document.createElement('div');
+    div.className = 'q';
+    const parts = txt.split(' / ');
+    div.innerHTML = `
+      <h3>Q${n} <span class="tag">A / B</span></h3>
+      <div class="grid opt">
+        <label><input type="radio" name="q${n}" value="A"> A – ${parts[0]}</label>
+        <label><input type="radio" name="q${n}" value="B"> B – ${parts[1]}</label>
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function calculer() {
+  const nom = (document.getElementById('nom').value || '').trim();
+  let cpt = 0, col = 0, cpr = 0, evt = 0, acc = 0;
+  for (let i=1;i<=30;i++) {
+    const el = document.querySelector(`input[name=q${i}]:checked`);
+    const val = el ? el.value : null;
+    if (!val) continue;
+    if (val==='A' && competA.has(i)) cpt++;
+    if (val==='B' && collabB.has(i)) col++;
+    if (val==='A' && compromA.has(i)) cpr++;
+    if (val==='A' && eviterA.has(i)) evt++;
+    if (val==='B' && accomB.has(i)) acc++;
+  }
+  const max = Math.max(cpt,col,cpr,evt,acc);
+  let style = [];
+  const labels = ['Compétition','Collaboration','Compromis','Évitement','Accommodation'];
+  const vals = [cpt,col,cpr,evt,acc];
+  labels.forEach((lab,i)=>{ if (vals[i]===max) style.push(lab); });
+  const res = document.getElementById('resultats');
+  res.style.display = 'block';
+  res.innerHTML = `
+    <div class="scores">
+      <div>Compétition</div><div><div class="bar"><span style="width:${Math.round(100*cpt/13)}%"></span></div> ${cpt} / 13</div>
+      <div>Collaboration</div><div><div class="bar"><span style="width:${Math.round(100*col/12)}%"></span></div> ${col} / 12</div>
+      <div>Compromis</div><div><div class="bar"><span style="width:${Math.round(100*cpr/9)}%"></span></div> ${cpr} / 9</div>
+      <div>Évitement</div><div><div class="bar"><span style="width:${Math.round(100*evt/10)}%"></span></div> ${evt} / 10</div>
+      <div>Accommodation</div><div><div class="bar"><span style="width:${Math.round(100*acc/10)}%"></span></div> ${acc} / 10</div>
+    </div>
+    <p><strong>Style dominant</strong> : ${style.join(' / ')}</p>
+    ${nom ? `<p><em>Répondant : ${nom}</em></p>` : ''}
+  `;
+  window._last = { nom, cpt, col, cpr, evt, acc, style: style.join(' / ') };
+}
+
+function exportCSV() {
+  if (!window._last) calculer();
+  const d = window._last || {};
+  const header = ['Nom','Compétition','Collaboration','Compromis','Évitement','Accommodation','Style dominant'];
+  const row = [d.nom||'', d.cpt||0, d.col||0, d.cpr||0, d.evt||0, d.acc||0, d.style||''];
+  const csv = header.join(',') + '\n' + row.join(',');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'resultat_TKI_inspire.csv';
+  a.click();
+}
+
+build();
+</script>
+</body>
+</html>
